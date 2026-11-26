@@ -1,0 +1,16 @@
+# application.yml (pruebas de ventas): H2 en memoria. La URL de productos se sobreescribe en cada test con un servidor falso (stub).
+spring:
+  datasource:
+    url: jdbc:h2:mem:ventas_test;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+app:
+  issuer: gasexpress-seguridad
+  jwks: http://localhost:1/api/auth/jwks
+  productos-url: http://localhost:1
+  internal-key: clave-de-prueba-interna-32-caracteres
+  envio: 1400

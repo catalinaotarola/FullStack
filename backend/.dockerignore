@@ -1,0 +1,7 @@
+# .dockerignore: lo que NO se copia a la imagen (artefactos locales, credenciales, datos y logs).
+**/target
+**/.git
+**/.env*
+**/data
+**/*.log
+web

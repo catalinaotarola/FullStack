@@ -1,0 +1,22 @@
+# application.yml (productos): configuración base. Cada valor puede cambiarse con una variable de entorno.
+server:
+  port: ${PORT:8083}
+spring:
+  application:
+    name: productos
+  profiles:
+    default: h2
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+app:
+  issuer: ${JWT_ISSUER:gasexpress-seguridad}
+  jwks: ${AUTH_JWKS_URL:http://localhost:8081/api/auth/jwks}
+  gateway-url: ${GATEWAY_URL:http://localhost:8080}
+  internal-key: ${INTERNAL_API_KEY:local-cambiar-clave-interna-32-caracteres}

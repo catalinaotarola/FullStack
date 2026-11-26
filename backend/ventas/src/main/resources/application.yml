@@ -1,0 +1,24 @@
+# application.yml (ventas): configuración base. Cada valor puede cambiarse con una variable de entorno.
+server:
+  port: ${PORT:8084}
+spring:
+  application:
+    name: ventas
+  profiles:
+    default: h2
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+app:
+  issuer: ${JWT_ISSUER:gasexpress-seguridad}
+  jwks: ${AUTH_JWKS_URL:http://localhost:8081/api/auth/jwks}
+  gateway-url: ${GATEWAY_URL:http://localhost:8080}
+  productos-url: ${PRODUCTOS_URL:http://localhost:8083}      # a quién se le descuenta el stock
+  internal-key: ${INTERNAL_API_KEY:local-cambiar-clave-interna-32-caracteres}
+  envio: ${ENVIO_SIMULADO:1400}                                # envío fijo, igual que el carrito de React

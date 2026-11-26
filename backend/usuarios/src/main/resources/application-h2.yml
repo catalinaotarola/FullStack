@@ -1,0 +1,10 @@
+# Perfil h2: base de datos local en archivo (./data/usuarios). Sirve para el laboratorio, sin instalar nada.
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/usuarios;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: false

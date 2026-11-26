@@ -1,0 +1,7 @@
+# Perfil mysql: usa la base gasexpress_ventas (créala con backend/sql/01_crear_bases_mysql.sql). Arranque: --spring.profiles.active=mysql
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/gasexpress_ventas?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8}
+    username: ${DB_USER:gx_ventas}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver

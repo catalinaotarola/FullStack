@@ -1,0 +1,26 @@
+# application.yml (seguridad): configuración base. Cada valor puede cambiarse con una variable de entorno (${VAR:valor por defecto}).
+server:
+  port: ${PORT:8081}
+spring:
+  application:
+    name: seguridad
+  profiles:
+    default: h2          # h2 = base local en archivo; "mysql" = MySQL (ver application-mysql.yml)
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update   # crea/actualiza las tablas solas
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+app:
+  issuer: ${JWT_ISSUER:gasexpress-seguridad}                      # quién firma los tokens
+  gateway-url: ${GATEWAY_URL:http://localhost:8080}
+  usuarios-url: ${USUARIOS_URL:http://localhost:8082}              # a quién se le pregunta por las cuentas
+  internal-key: ${INTERNAL_API_KEY:local-cambiar-clave-interna-32-caracteres}
+  allowed-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174}
+  keys-directory: ${KEYS_DIRECTORY:./data/keys}                    # donde se guardan las llaves RSA
+  cookie-secure: ${COOKIE_SECURE:false}                            # true cuando haya HTTPS
+  access-seconds: ${ACCESS_TOKEN_SECONDS:900}                      # el JWT dura 15 minutos

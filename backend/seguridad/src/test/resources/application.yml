@@ -1,0 +1,19 @@
+# application.yml (pruebas de seguridad): H2 en memoria y llaves RSA en una carpeta temporal (target/test-keys).
+spring:
+  datasource:
+    url: jdbc:h2:mem:seguridad_test;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+app:
+  issuer: gasexpress-seguridad
+  gateway-url: http://localhost:8080
+  usuarios-url: http://localhost:1
+  internal-key: clave-de-prueba-interna-32-caracteres
+  allowed-origins: http://localhost:5173
+  keys-directory: ./target/test-keys
+  cookie-secure: false
+  access-seconds: 900

@@ -1,0 +1,14 @@
+# application.yml (pruebas de productos): usa una base H2 EN MEMORIA (se borra al terminar) para no tocar los datos reales.
+spring:
+  datasource:
+    url: jdbc:h2:mem:productos_test;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+app:
+  issuer: gasexpress-seguridad
+  jwks: http://localhost:1/api/auth/jwks
+  internal-key: clave-de-prueba-interna-32-caracteres

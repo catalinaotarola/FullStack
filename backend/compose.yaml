@@ -1,0 +1,160 @@
+# compose.yaml: describe TODO el sistema GasExpress para Docker: 4 bases MySQL (una por microservicio), 4 microservicios,
+# el Gateway y Caddy (entrada web + frontend). Solo Caddy publica puertos (80/443); lo demás queda en la red interna.
+# Las credenciales NO están aquí: las lee del archivo .env que crea configurar.sh.
+name: gasexpress
+
+x-java: &java
+  restart: unless-stopped
+  environment: &java-env
+    SPRING_PROFILES_ACTIVE: mysql
+    INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+    JAVA_TOOL_OPTIONS: -Xmx320m -XX:+UseSerialGC
+    GATEWAY_URL: ${PUBLIC_URL}
+    FRONTEND_ORIGINS: ${PUBLIC_URL}
+    COOKIE_SECURE: ${COOKIE_SECURE}
+
+x-mysql: &mysql
+  image: mysql:8.4
+  restart: unless-stopped
+  command: ["--innodb-buffer-pool-size=64M", "--performance-schema=OFF", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+  healthcheck:
+    test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+    interval: 10s
+    timeout: 5s
+    retries: 20
+    start_period: 30s
+
+services:
+  # ---------- Bases de datos (una por microservicio, cada una con su volumen) ----------
+  db-seguridad:
+    <<: *mysql
+    environment: { MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD}", MYSQL_DATABASE: gasexpress_seguridad, MYSQL_USER: gx_seguridad, MYSQL_PASSWORD: "${DB_SEGURIDAD_PASSWORD}" }
+    volumes: [ "mysql-seguridad:/var/lib/mysql" ]
+  db-usuarios:
+    <<: *mysql
+    environment: { MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD}", MYSQL_DATABASE: gasexpress_usuarios, MYSQL_USER: gx_usuarios, MYSQL_PASSWORD: "${DB_USUARIOS_PASSWORD}" }
+    volumes: [ "mysql-usuarios:/var/lib/mysql" ]
+  db-productos:
+    <<: *mysql
+    environment: { MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD}", MYSQL_DATABASE: gasexpress_productos, MYSQL_USER: gx_productos, MYSQL_PASSWORD: "${DB_PRODUCTOS_PASSWORD}" }
+    volumes: [ "mysql-productos:/var/lib/mysql" ]
+  db-ventas:
+    <<: *mysql
+    environment: { MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD}", MYSQL_DATABASE: gasexpress_ventas, MYSQL_USER: gx_ventas, MYSQL_PASSWORD: "${DB_VENTAS_PASSWORD}" }
+    volumes: [ "mysql-ventas:/var/lib/mysql" ]
+
+  # ---------- Microservicios ----------
+  seguridad:
+    <<: *java
+    build: { context: ., args: { MODULE: seguridad } }
+    environment:
+      <<: *java-env
+      PORT: "8081"
+      DB_URL: jdbc:mysql://db-seguridad:3306/gasexpress_seguridad?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+      DB_USER: gx_seguridad
+      DB_PASSWORD: ${DB_SEGURIDAD_PASSWORD}
+      USUARIOS_URL: http://usuarios:8082
+    volumes: [ "auth-keys:/app/data" ]   # conserva las llaves RSA del JWT al reiniciar
+    depends_on: { db-seguridad: { condition: service_healthy } }
+    healthcheck: &hc8081
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  usuarios:
+    <<: *java
+    build: { context: ., args: { MODULE: usuarios } }
+    environment:
+      <<: *java-env
+      PORT: "8082"
+      DB_URL: jdbc:mysql://db-usuarios:3306/gasexpress_usuarios?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+      DB_USER: gx_usuarios
+      DB_PASSWORD: ${DB_USUARIOS_PASSWORD}
+      AUTH_JWKS_URL: http://seguridad:8081/api/auth/jwks
+      SEGURIDAD_URL: http://seguridad:8081
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      CLIENTE_PASSWORD: ${CLIENTE_PASSWORD}
+    depends_on: { db-usuarios: { condition: service_healthy }, seguridad: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  productos:
+    <<: *java
+    build: { context: ., args: { MODULE: productos } }
+    environment:
+      <<: *java-env
+      PORT: "8083"
+      DB_URL: jdbc:mysql://db-productos:3306/gasexpress_productos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+      DB_USER: gx_productos
+      DB_PASSWORD: ${DB_PRODUCTOS_PASSWORD}
+      AUTH_JWKS_URL: http://seguridad:8081/api/auth/jwks
+    depends_on: { db-productos: { condition: service_healthy }, seguridad: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  ventas:
+    <<: *java
+    build: { context: ., args: { MODULE: ventas } }
+    environment:
+      <<: *java-env
+      PORT: "8084"
+      DB_URL: jdbc:mysql://db-ventas:3306/gasexpress_ventas?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+      DB_USER: gx_ventas
+      DB_PASSWORD: ${DB_VENTAS_PASSWORD}
+      AUTH_JWKS_URL: http://seguridad:8081/api/auth/jwks
+      PRODUCTOS_URL: http://productos:8083
+    depends_on: { db-ventas: { condition: service_healthy }, seguridad: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  gateway:
+    <<: *java
+    build: { context: ., args: { MODULE: gateway } }
+    environment:
+      <<: *java-env
+      PORT: "8080"
+      SEGURIDAD_URL: http://seguridad:8081
+      USUARIOS_URL: http://usuarios:8082
+      PRODUCTOS_URL: http://productos:8083
+      VENTAS_URL: http://ventas:8084
+    depends_on: { seguridad: { condition: service_healthy }, usuarios: { condition: service_healthy }, productos: { condition: service_healthy }, ventas: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  # ---------- Entrada web: frontend React + proxy hacia el Gateway ----------
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    ports: [ "80:80", "443:443" ]
+    environment: { SITE_ADDRESS: "${SITE_ADDRESS}" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro
+      - caddy-data:/data
+    depends_on: { gateway: { condition: service_healthy } }
+
+volumes:
+  mysql-seguridad:
+  mysql-usuarios:
+  mysql-productos:
+  mysql-ventas:
+  auth-keys:
+  caddy-data:

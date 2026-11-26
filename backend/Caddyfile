@@ -1,0 +1,18 @@
+# Caddyfile: servidor web de entrada (puerto 80/443). Hace DOS cosas en el MISMO dominio (por eso la cookie de sesión funciona):
+#  1) Sirve el frontend React compilado (carpeta ./web).
+#  2) Reenvía /api y Swagger al Gateway interno (gateway:8080). El Gateway nunca se expone directamente a Internet.
+# SITE_ADDRESS viene del .env: ":80" (HTTP por IP) o un dominio como "3-92-180-55.sslip.io" (Caddy obtiene el certificado HTTPS solo).
+{$SITE_ADDRESS} {
+	encode gzip
+
+	@api path /api/* /swagger-ui.html /swagger-ui/* /v3/api-docs* /openapi/* /webjars/*
+	handle @api {
+		reverse_proxy gateway:8080
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}

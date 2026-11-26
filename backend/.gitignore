@@ -1,0 +1,12 @@
+# Archivos generados: no se suben a GitHub
+target/
+data/
+*.pk8
+*.der
+.idea/
+.vscode/
+logs/
+
+# despliegue: credenciales y frontend compilado (no subir)
+.env
+web/
